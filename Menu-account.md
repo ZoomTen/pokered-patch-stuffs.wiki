@@ -1,5 +1,7 @@
 ## Write the code
 
+Add this to `engine/menus/draw_start_menu.asm`
+
 ```asm
 DrawMenuAccount::
 ; prints a short blurb about the
@@ -81,9 +83,10 @@ DrawMenuAccount::
 
 ## Hook it into the start menu
 
+Add this to `home/start_menu.asm`
+
 ```diff
-+++ b/home/start_menu.asm
-@@ -12,6 +12,7 @@ RedisplayStartMenu::
+ ; ...
  	farcall PrintSafariZoneSteps ; print Safari Zone info, if in Safari Zone
  	call UpdateSprites
  .loop
@@ -91,5 +94,5 @@ DrawMenuAccount::
  	call HandleMenuInput
  	ld b, a
  .checkIfUpPressed
-
+ ; ...
 ```
