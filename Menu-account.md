@@ -1,25 +1,40 @@
-## Write the code
+![](images/menuAccount.png)
 
-Add this to `engine/menus/draw_start_menu.asm`
+Generation 2 added an option to display little descriptors for each of the start menu options. Let's try implementing it in Gen 1 for kicks.
+
+## Implementation
+
+Add this at the bottom of [engine/menus/draw_start_menu.asm](https://github.com/pret/pokered/blob/a43398/engine/menus/draw_start_menu.asm):
 
 ```asm
-DrawMenuAccount::
 ; prints a short blurb about the
 ; current selection, just like in GSC
+DrawMenuAccount::
+; prepare the background
 	hlcoord 0, 13
 	lb bc, 5, 10
 	call ClearScreenArea
+
+; determine which table to use
 	ld a, [wStatusFlags4]
 	bit BIT_LINK_CONNECTED, a
-	ld de, .EntriesLink
+; use the table replacing "SAVE" with "RESET"
+	ld de, StartMenuDescriptionTable.LinkTable
 	jr nz, .check_pokedex
-	ld de, .Entries
+; use regular table if we're not in link mode
+	ld de, StartMenuDescriptionTable
+
 .check_pokedex
 	CheckEvent EVENT_GOT_POKEDEX
 	ld a, [wCurrentMenuItem]
 	jr nz, .got_table
+; shift one index forwards to reflect the fact that
+; we haven't gotten a dex yet
 	inc a
+
 .got_table
+; select the correct pointer to the entry, and then load
+; the entry into the DE register for use as a parameter for PlaceString
 	add a
 	ld l, a
 	ld h, 0
@@ -27,10 +42,20 @@ DrawMenuAccount::
 	ld e, [hl]
 	inc hl
 	ld d, [hl]
+
+; finally, display the string.
 	hlcoord 0, 14
 	jp PlaceString
 
-.Entries
+INCLUDE "data/start_menu_descriptions.asm"
+
+```
+
+Next, write the `data/start_menu_descriptions.asm` file, containing:
+
+```asm
+StartMenuDescriptionTable:
+; regular menu descriptions
 	dw .Pokedex
 	dw .Pokemon
 	dw .Item
@@ -39,54 +64,55 @@ DrawMenuAccount::
 	dw .Option
 	dw .Exit
 
-.EntriesLink
+.LinkTable:
+; descriptions for link mode
 	dw .Pokedex
 	dw .Pokemon
 	dw .Item
 	dw .Player
-	dw .Reset
+	dw .Reset ; in place of "SAVE"
 	dw .Option
 	dw .Exit
 
-.Pokedex
+.Pokedex:
 	db "#MON"
 	next "database@"
 
-.Pokemon
+.Pokemon:
 	db "Party <PKMN>"
 	next "status@"
 
-.Item
+.Item:
 	db "Contains"
 	next "items@"
 
-.Player
+.Player:
 	db "Your own"
 	next "status@"
 
-.Save
+.Save:
 	db "Save your"
 	next "progress@"
 
-.Reset
+.Reset:
 	db "Soft-reset"
 	next "the game@"
 
-.Option
+.Option:
 	db "Change"
 	next "settings@"
 
-.Exit
+.Exit:
 	db "Close this"
 	next "menu@"
+
 ```
 
 ## Hook it into the start menu
 
-Add this to `home/start_menu.asm`
+The code we just added must be called when the start menu is actually updated, the code for *that* is located somewhere else. So add this line in [home/start_menu.asm](https://github.com/pret/pokered/blob/a43398/home/start_menu.asm#L14):
 
 ```diff
- ; ...
  	farcall PrintSafariZoneSteps ; print Safari Zone info, if in Safari Zone
  	call UpdateSprites
  .loop
@@ -94,5 +120,4 @@ Add this to `home/start_menu.asm`
  	call HandleMenuInput
  	ld b, a
  .checkIfUpPressed
- ; ...
 ```
