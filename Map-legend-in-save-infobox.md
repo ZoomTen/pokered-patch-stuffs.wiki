@@ -2,7 +2,7 @@
 
 From Generation 3 onwards, the save and continue dialog display information on where the player is located at the time of the save. Let's try implementing it here&mdash;but with an exception: whereas *those* games display the name of the precise map the player was in, here we're enlisting the help of the Town Map mechanism. It may be less precise, since it will display the name of the connecting outdoor map, but we'll go with this for now to keep things simple.
 
-First, let's add a helper in (engine/items/town_map.asm)[1]. All it does is provide something to be called easily from the main menu to print the current map name into `wNameBuffer` in RAM, which will then be printed out to the dialog box.
+First, let's add a helper in [engine/items/town_map.asm][1]. All it does is provide something to be called easily from the main menu to print the current map name into `wNameBuffer` in RAM, which will then be printed out to the dialog box.
 
 ```diff
  	ld l, a
@@ -21,7 +21,7 @@ First, let's add a helper in (engine/items/town_map.asm)[1]. All it does is prov
  INCLUDE "data/maps/names.asm"
 ```
 
-Next, let's head over to (engine/menus/main_menu.asm)[2] and widen the info boxes in both the Continue screen and the Save dialog to make room for the new row:
+Next, let's head over to [engine/menus/main_menu.asm][2] and widen the info boxes in both the Continue screen and the Save dialog to make room for the new row (and also make room for the longest map name (UNDERGROUND PATH):
 
 ```diff
  DisplayContinueGameInfo:
@@ -29,12 +29,13 @@ Next, let's head over to (engine/menus/main_menu.asm)[2] and widen the info boxe
  	ldh [hAutoBGTransferEnabled], a
 -	hlcoord 4, 7
 -	ld b, 8
-+	hlcoord 4, 6
+-	ld c, 14
++	hlcoord 2, 6
 +	ld b, 10
- 	ld c, 14
++	ld c, 16
  	call TextBoxBorder
 -	hlcoord 5, 9
-+	hlcoord 5, 10
++	hlcoord 3, 10
  	ld de, SaveScreenInfoText
  	call PlaceString
 -	hlcoord 12, 9
@@ -58,16 +59,17 @@ Next, let's head over to (engine/menus/main_menu.asm)[2] and widen the info boxe
 PrintSaveScreenText:
  	xor a
  	ldh [hAutoBGTransferEnabled], a
- 	hlcoord 4, 0
+-	hlcoord 4, 0
 -	ld b, $8
 -	ld c, $e
++	hlcoord 2, 0
 +	ld b, 10
-+	ld c, 14
++	ld c, 16
  	call TextBoxBorder
  	call LoadTextBoxTilePatterns
  	call UpdateSprites
 -	hlcoord 5, 2
-+	hlcoord 5, 4
++	hlcoord 3, 4
  	ld de, SaveScreenInfoText
  	call PlaceString
 -	hlcoord 12, 2
@@ -93,20 +95,20 @@ Finally, add in the code to display the map info:
  DisplayContinueGameInfo:
  	xor a
  	ldh [hAutoBGTransferEnabled], a
- 	hlcoord 4, 6
+ 	hlcoord 2, 6
  	ld b, 10
- 	ld c, 14
+ 	ld c, 16
  	call TextBoxBorder
 +; show map legend
 +	ld a, [wCurMap]
 +	ld e, a
 +	farcall GetMapName
-+	hlcoord 5, 8
++	hlcoord 3, 8
 +	ld de, wNameBuffer
 +	call PlaceString
 +
 +; show normal info
- 	hlcoord 5, 10
+ 	hlcoord 3, 10
  	ld de, SaveScreenInfoText
  	call PlaceString
 	hlcoord 12, 10
@@ -118,9 +120,9 @@ Finally, add in the code to display the map info:
 PrintSaveScreenText:
  	xor a
  	ldh [hAutoBGTransferEnabled], a
- 	hlcoord 4, 0
+ 	hlcoord 2, 0
  	ld b, 10
- 	ld c, 14
+ 	ld c, 16
  	call TextBoxBorder
  	call LoadTextBoxTilePatterns
  	call UpdateSprites
@@ -128,12 +130,12 @@ PrintSaveScreenText:
 +	ld a, [wCurMap]
 +	ld e, a
 +	farcall GetMapName
-+	hlcoord 5, 2
++	hlcoord 3, 2
 +	ld de, wNameBuffer
 +	call PlaceString
 +
 +; show normal info
- 	hlcoord 5, 4
+ 	hlcoord 3, 4
  	ld de, SaveScreenInfoText
  	call PlaceString
  	hlcoord 12, 4
