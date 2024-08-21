@@ -4,7 +4,7 @@ Generation 2 added an option to display little descriptors for each of the start
 
 ## Implementation
 
-Add this at the bottom of [engine/menus/draw_start_menu.asm](https://github.com/pret/pokered/blob/a43398/engine/menus/draw_start_menu.asm):
+Add this at the bottom of [engine/menus/draw_start_menu.asm][1]:
 
 ```asm
 ; prints a short blurb about the
@@ -110,7 +110,7 @@ StartMenuDescriptionTable:
 
 ## Hook it into the start menu
 
-The code we just added must be called when the start menu is actually updated, the code for *that* is located somewhere else. So add this line in [home/start_menu.asm](https://github.com/pret/pokered/blob/a43398/home/start_menu.asm#L14):
+The code we just added must be called when the start menu is actually updated, the code for *that* is located somewhere else. So add this line in [home/start_menu.asm][2]:
 
 ```diff
  	farcall PrintSafariZoneSteps ; print Safari Zone info, if in Safari Zone
@@ -121,3 +121,6 @@ The code we just added must be called when the start menu is actually updated, t
  	ld b, a
  .checkIfUpPressed
 ```
+
+[1]: https://github.com/pret/pokered/blob/a43398/engine/menus/draw_start_menu.asm
+[2]: https://github.com/pret/pokered/blob/a43398/home/start_menu.asm#L14

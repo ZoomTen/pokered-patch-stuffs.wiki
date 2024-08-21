@@ -1,9 +1,10 @@
+![](images/mapLegend.png)
+
+From Generation 3 onwards, the save and continue dialog display information on where the player is located at the time of the save. Let's try implementing it here&mdash;but with an exception: whereas *those* games display the name of the precise map the player was in, here we're enlisting the help of the Town Map mechanism. It may be less precise, since it will display the name of the connecting outdoor map, but we'll go with this for now to keep things simple.
+
+First, let's add a helper in (engine/items/town_map.asm)[1]. All it does is provide something to be called easily from the main menu to print the current map name into `wNameBuffer` in RAM, which will then be printed out to the dialog box.
+
 ```diff
-diff --git a/engine/items/town_map.asm b/engine/items/town_map.asm
-index a984026..35e3706 100644
---- a/engine/items/town_map.asm
-+++ b/engine/items/town_map.asm
-@@ -586,6 +586,14 @@ LoadTownMapEntry:
  	ld l, a
  	ret
  
@@ -11,18 +12,18 @@ index a984026..35e3706 100644
 +	ld a, e
 +	call LoadTownMapEntry
 +	ld de, wNameBuffer
-+	ld bc, NAME_BUFFER_LENGTH ; TODO: scan until @ only
++	ld bc, NAME_BUFFER_LENGTH
 +	call CopyData
 +	ret
 +
  INCLUDE "data/maps/town_map_entries.asm"
  
  INCLUDE "data/maps/names.asm"
-diff --git a/engine/menus/main_menu.asm b/engine/menus/main_menu.asm
-index df9f523..9fd37df 100644
---- a/engine/menus/main_menu.asm
-+++ b/engine/menus/main_menu.asm
-@@ -357,21 +357,29 @@ CableClubOptionsText:
+```
+
+Next, let's head over to (engine/menus/main_menu.asm)[2] and widen the info boxes in both the Continue screen and the Save dialog to make room for the new row:
+
+```diff
  DisplayContinueGameInfo:
  	xor a
  	ldh [hAutoBGTransferEnabled], a
@@ -33,14 +34,6 @@ index df9f523..9fd37df 100644
  	ld c, 14
  	call TextBoxBorder
 -	hlcoord 5, 9
-+; show map legend
-+	ld a, [wCurMap]
-+	ld e, a
-+	farcall GetMapName
-+	hlcoord 5, 8
-+	ld de, wNameBuffer
-+	call PlaceString
-+; show normal info
 +	hlcoord 5, 10
  	ld de, SaveScreenInfoText
  	call PlaceString
@@ -59,7 +52,10 @@ index df9f523..9fd37df 100644
  	call PrintPlayTime
  	ld a, 1
  	ldh [hAutoBGTransferEnabled], a
-@@ -382,22 +390,30 @@ PrintSaveScreenText:
+```
+
+```diff
+PrintSaveScreenText:
  	xor a
  	ldh [hAutoBGTransferEnabled], a
  	hlcoord 4, 0
@@ -70,14 +66,7 @@ index df9f523..9fd37df 100644
  	call TextBoxBorder
  	call LoadTextBoxTilePatterns
  	call UpdateSprites
-+; show map legend
-+	ld a, [wCurMap]
-+	ld e, a
-+	farcall GetMapName
- 	hlcoord 5, 2
-+	ld de, wNameBuffer
-+	call PlaceString
-+; show normal info
+-	hlcoord 5, 2
 +	hlcoord 5, 4
  	ld de, SaveScreenInfoText
  	call PlaceString
@@ -97,3 +86,60 @@ index df9f523..9fd37df 100644
  	ld a, $1
  	ldh [hAutoBGTransferEnabled], a
 ```
+
+Finally, add in the code to display the map info:
+
+```diff
+ DisplayContinueGameInfo:
+ 	xor a
+ 	ldh [hAutoBGTransferEnabled], a
+ 	hlcoord 4, 6
+ 	ld b, 10
+ 	ld c, 14
+ 	call TextBoxBorder
++; show map legend
++	ld a, [wCurMap]
++	ld e, a
++	farcall GetMapName
++	hlcoord 5, 8
++	ld de, wNameBuffer
++	call PlaceString
++
++; show normal info
+ 	hlcoord 5, 10
+ 	ld de, SaveScreenInfoText
+ 	call PlaceString
+	hlcoord 12, 10
+ 	ld de, wPlayerName
+ 	call PlaceString
+```
+
+```diff
+PrintSaveScreenText:
+ 	xor a
+ 	ldh [hAutoBGTransferEnabled], a
+ 	hlcoord 4, 0
+ 	ld b, 10
+ 	ld c, 14
+ 	call TextBoxBorder
+ 	call LoadTextBoxTilePatterns
+ 	call UpdateSprites
++; show map legend
++	ld a, [wCurMap]
++	ld e, a
++	farcall GetMapName
++	hlcoord 5, 2
++	ld de, wNameBuffer
++	call PlaceString
++
++; show normal info
+ 	hlcoord 5, 4
+ 	ld de, SaveScreenInfoText
+ 	call PlaceString
+ 	hlcoord 12, 4
+ 	ld de, wPlayerName
+ 	call PlaceString
+```
+
+[1]: https://github.com/pret/pokered/blob/a43398/engine/items/town_map.asm#L586
+[1]: https://github.com/pret/pokered/blob/a43398/engine/menus/main_menu.asm#L586
