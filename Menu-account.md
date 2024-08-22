@@ -1,6 +1,8 @@
-![](images/menuAccount.png)
-
 Generation 2 added an option to display little descriptors for each of the start menu options. Let's try implementing it in Gen 1 for kicks.
+
+## Preview
+
+![](screenshots/menu-account.png)
 
 ## Implementation
 
@@ -50,6 +52,8 @@ DrawMenuAccount::
 INCLUDE "data/start_menu_descriptions.asm"
 
 ```
+
+## Info text
 
 Next, write the `data/start_menu_descriptions.asm` file, containing:
 
@@ -110,15 +114,17 @@ StartMenuDescriptionTable:
 
 ## Hook it into the start menu
 
-The code we just added must be called when the start menu is actually updated, the code for *that* is located somewhere else. So add this line in [home/start_menu.asm][2]:
+The code we just added must be called when the start menu is actually updated, the code for *that* is located somewhere else.
+
+So add this line in [home/start_menu.asm][2]:
 
 ```diff
- 	farcall PrintSafariZoneSteps ; print Safari Zone info, if in Safari Zone
- 	call UpdateSprites
+	farcall PrintSafariZoneSteps ; print Safari Zone info, if in Safari Zone
+	call UpdateSprites
  .loop
 +	farcall DrawMenuAccount
- 	call HandleMenuInput
- 	ld b, a
+	call HandleMenuInput
+	ld b, a
  .checkIfUpPressed
 ```
 
